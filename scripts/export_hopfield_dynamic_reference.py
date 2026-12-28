@@ -112,6 +112,68 @@ def start_case() -> dict:
     }
 
 
+def _snapshot(bank) -> dict:
+    return {
+        "memory": bank.values.tolist(),
+        "velocity": bank.velocity.tolist(),
+        "uncertainty": bank.uncertainty.tolist(),
+        "active_mask": bank.mask.tolist(),
+        "center": bank.center.tolist(),
+        "variance_scale": bank.resolve_variance_scale(),
+    }
+
+
+def update_case() -> dict:
+    """Apply four batch writes to a bank with a gap and two close prototypes."""
+    import torch
+    from hopfieldpc import GlobalDynamicConfig, GlobalDynamicHopfieldBank
+    from hopfieldpc.functional import online_similarity_penalty_step
+
+    rng = torch.Generator().manual_seed(23)
+    bank = GlobalDynamicHopfieldBank(
+        GlobalDynamicConfig.auto(dim=5, max_memories=6, initial_memories=2)
+    )
+    bank.center.copy_(torch.randn(5, generator=rng))
+    bank.variance_scale.fill_(1.7)
+    bank.center_initialized = bank.initialized = True
+    directions = 2.0 * torch.randn(3, 5, generator=rng)
+    # Slots 0 and 4 nearly coincide, so the repulsion acts. Slots 2 and 5 are free.
+    close = directions[0] + 0.1 * torch.randn(5, generator=rng)
+    for slot, offset in zip((0, 1, 3, 4), (*directions, close), strict=True):
+        bank._activate_slot(slot, bank.center + offset)
+    bank.velocity[bank.mask] = 0.1 * torch.randn(4, 5, generator=rng)
+    bank.uncertainty[bank.mask] = 1.7 * torch.rand(4, generator=rng)
+    case = {"start": _snapshot(bank), "steps": []}
+
+    repelled, loss = online_similarity_penalty_step(
+        bank.values,
+        bank.center,
+        bank.mask,
+        tau_sim=bank.resolve_tau_sim(),
+        lambda_sim=bank.resolve_lambda_sim()[0],
+        scale_by_norm=True,
+    )
+    if loss <= 0:
+        raise RuntimeError("The repulsion case has no overlapping prototypes.")
+    case["repelled"] = repelled.tolist()
+
+    for accuracy in (0.0, 0.5, 0.9375, 1.0):
+        chosen = directions[torch.randint(0, 3, (16,), generator=rng)]
+        latents = bank.center + chosen + torch.randn(16, 5, generator=rng)
+        weights, similarities = bank.compute_responsibilities(latents)
+        bank.online_update(latents, task_score=accuracy)
+        case["steps"].append(
+            {
+                "latents": latents.tolist(),
+                "accuracy": accuracy,
+                "responsibilities": weights.tolist(),
+                "similarities": similarities.tolist(),
+                "end": _snapshot(bank),
+            }
+        )
+    return case
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)
@@ -132,6 +194,7 @@ def main() -> None:
         },
         "thresholds": threshold_cases(),
         "start": start_case(),
+        "update": update_case(),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

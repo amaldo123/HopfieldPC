@@ -26,6 +26,7 @@ from .dynamic import (
     initialize_hopfield_dynamic,
 )
 from .dynamic_start import start_hopfield_dynamic
+from .dynamic_update import update_hopfield_dynamic
 from .energy import hopfield_energy
 from .functional import hopfield_retrieve, multi_step_retrieve
 from .pruning import (
@@ -64,6 +65,7 @@ __all__ = [
     "prune_hopfield_bank",
     "spawn_hopfield_bank",
     "start_hopfield_dynamic",
+    "update_hopfield_dynamic",
     "update_hopfield_ema",
     "update_hopfield_hybrid",
     "update_hopfield_kalman",
