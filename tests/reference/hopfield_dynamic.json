@@ -1,0 +1,177 @@
+{
+ "reference": {
+  "repository": "https://github.com/iCog-Labs-Dev/hopfieldpc-memory-core",
+  "commit": "24ef028a3f1989124eb54d0fecc944d80856b208",
+  "torch": "2.16.0+cpu"
+ },
+ "thresholds": [
+  {
+   "dim": 64,
+   "active": 10,
+   "samples": 55000,
+   "variance_scale": 9.5,
+   "accuracy": 0.95,
+   "beta_read": 10.302585092994047,
+   "beta_write": 14.302585092994047,
+   "process_noise": 0.095,
+   "observation_noise": 0.050000010000000046,
+   "structural_noise": 0.050000010000000046,
+   "min_mass": 275.0,
+   "min_squared_mass": 55.0,
+   "min_effective_samples": 16.0,
+   "uncertainty_min": 0.00095,
+   "uncertainty_max": 95.0,
+   "smoothing": 0.5,
+   "repulsion_similarity": 0.85,
+   "split_uncertainty": 0.3079122173516397,
+   "split_scales": [
+    [
+     4.0,
+     2.0,
+     0.5694947946040255
+    ],
+    [
+     0.1,
+     5.0,
+     0.1
+    ],
+    [
+     30.0,
+     0.5,
+     2.0
+    ],
+    [
+     3.0,
+     0.0,
+     2.0
+    ]
+   ]
+  },
+  {
+   "dim": 64,
+   "active": 18,
+   "samples": 55000,
+   "variance_scale": 11.880000114440918,
+   "accuracy": 0.997,
+   "beta_read": 10.890371757896165,
+   "beta_write": 14.890371757896165,
+   "process_noise": 0.11880000114440918,
+   "observation_noise": 0.0030000100000000026,
+   "structural_noise": 0.0030000100000000026,
+   "min_mass": 152.7777777777778,
+   "min_squared_mass": 16.97530864197531,
+   "min_effective_samples": 16.0,
+   "uncertainty_min": 0.0011880000114440918,
+   "uncertainty_max": 118.80000114440918,
+   "smoothing": 0.5,
+   "repulsion_similarity": 0.85,
+   "split_uncertainty": 0.3486642338887351,
+   "split_scales": [
+    [
+     4.0,
+     2.0,
+     0.5694947946040255
+    ],
+    [
+     0.1,
+     5.0,
+     0.1
+    ],
+    [
+     30.0,
+     0.5,
+     2.0
+    ],
+    [
+     3.0,
+     0.0,
+     2.0
+    ]
+   ]
+  },
+  {
+   "dim": 8,
+   "active": 2,
+   "samples": 40,
+   "variance_scale": 0.30000001192092896,
+   "accuracy": 0.0,
+   "beta_read": 3.5215743053061357,
+   "beta_write": 4.935787867679231,
+   "process_noise": 0.0030000001192092896,
+   "observation_noise": 1.00000001,
+   "structural_noise": 1.00000001,
+   "min_mass": 1.0,
+   "min_squared_mass": 0.5,
+   "min_effective_samples": 2.0,
+   "uncertainty_min": 3.0000001192092897e-05,
+   "uncertainty_max": 3.0000001192092896,
+   "smoothing": 0.5,
+   "repulsion_similarity": 0.85,
+   "split_uncertainty": 0.05934751655038094,
+   "split_scales": [
+    [
+     4.0,
+     2.0,
+     0.5694947946040255
+    ],
+    [
+     0.1,
+     5.0,
+     0.1
+    ],
+    [
+     30.0,
+     0.5,
+     2.0
+    ],
+    [
+     3.0,
+     0.0,
+     2.0
+    ]
+   ]
+  },
+  {
+   "dim": 4,
+   "active": 1,
+   "samples": 12,
+   "variance_scale": 1.0,
+   "accuracy": 1.0,
+   "beta_read": 2.6931471805599454,
+   "beta_write": 3.6931471805599454,
+   "process_noise": 0.01,
+   "observation_noise": 1e-08,
+   "structural_noise": 1e-08,
+   "min_mass": 0.6000000000000001,
+   "min_squared_mass": 0.30000000000000004,
+   "min_effective_samples": 2.0,
+   "uncertainty_min": 0.0001,
+   "uncertainty_max": 10.0,
+   "smoothing": 0.5,
+   "repulsion_similarity": 0.85,
+   "split_uncertainty": 0.029133342088817474,
+   "split_scales": [
+    [
+     4.0,
+     2.0,
+     0.5694947946040255
+    ],
+    [
+     0.1,
+     5.0,
+     0.1
+    ],
+    [
+     30.0,
+     0.5,
+     2.0
+    ],
+    [
+     3.0,
+     0.0,
+     2.0
+    ]
+   ]
+  }
+ ]
+}
