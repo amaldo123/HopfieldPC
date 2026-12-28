@@ -85,6 +85,33 @@ def threshold_cases() -> list[dict]:
     return cases
 
 
+def start_case() -> dict:
+    """Seed the reference bank and record the centroids it started from."""
+    import torch
+    from hopfieldpc import GlobalDynamicConfig, GlobalDynamicHopfieldBank
+    from hopfieldpc.functional import kmeans_prototypes
+
+    rng = torch.Generator().manual_seed(11)
+    modes = 3.0 * torch.randn(4, 5, generator=rng)
+    points = modes.repeat(10, 1) + torch.randn(40, 5, generator=rng) + 2.0
+    bank = GlobalDynamicHopfieldBank(
+        GlobalDynamicConfig.auto(dim=5, max_memories=7, initial_memories=4)
+    )
+    bank.initialize_from_embeddings(points, seed=0)
+    drawn = kmeans_prototypes(
+        points, 4, generator=torch.Generator().manual_seed(0), iters=0
+    )
+    return {
+        "latents": points.tolist(),
+        "centroids": drawn.tolist(),
+        "memory": bank.values.tolist(),
+        "active_mask": bank.mask.tolist(),
+        "uncertainty": bank.uncertainty.tolist(),
+        "center": bank.center.tolist(),
+        "variance_scale": bank.resolve_variance_scale(),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)
@@ -104,6 +131,7 @@ def main() -> None:
             "torch": torch.__version__,
         },
         "thresholds": threshold_cases(),
+        "start": start_case(),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
