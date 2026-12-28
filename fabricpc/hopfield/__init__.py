@@ -26,6 +26,7 @@ from .dynamic import (
     initialize_hopfield_dynamic,
 )
 from .dynamic_start import start_hopfield_dynamic
+from .dynamic_structure import adapt_hopfield_dynamic
 from .dynamic_update import update_hopfield_dynamic
 from .energy import hopfield_energy
 from .functional import hopfield_retrieve, multi_step_retrieve
@@ -51,6 +52,7 @@ __all__ = [
     "HopfieldPruningConfig",
     "HopfieldPruningState",
     "HopfieldSpawningConfig",
+    "adapt_hopfield_dynamic",
     "attention_entropy",
     "hopfield_energy",
     "hopfield_retrieve",

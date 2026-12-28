@@ -174,6 +174,81 @@ def update_case() -> dict:
     return case
 
 
+def _full_snapshot(bank) -> dict:
+    return {
+        **_snapshot(bank),
+        "smoothed_mass": bank.smoothed_mass_first_order.tolist(),
+        "smoothed_squared_mass": bank.smoothed_mass_second_order.tolist(),
+        "has_history": bank.has_smoothed_history.tolist(),
+        "starvation_streaks": bank.starvation_streak.tolist(),
+        "merge_streaks": bank.coal_persistence.tolist(),
+    }
+
+
+def structure_cases() -> list[dict]:
+    """Run epoch-end adaptation until every structure rule has been used."""
+    import torch
+    from hopfieldpc import GlobalDynamicConfig, GlobalDynamicHopfieldBank
+
+    dim, cases = 8, []
+    axes = torch.eye(dim)
+    # Slots 0 and 1 overlap, slot 3 covers two modes, slot 4 has no latents.
+    layout = {
+        0: axes[0],
+        1: axes[0] + 0.1 * axes[5],
+        3: (axes[1] + axes[2]) / 2**0.5,
+        4: -axes[7],
+        6: axes[3],
+    }
+    # The short run has fewer samples than dimensions.
+    for samples, epochs in ((240, 4), (6, 1)):
+        rng = torch.Generator().manual_seed(samples)
+        bank = GlobalDynamicHopfieldBank(
+            GlobalDynamicConfig.auto(dim=dim, max_memories=8, initial_memories=2)
+        )
+        bank.center.fill_(0.5)
+        bank.variance_scale.fill_(1.2)
+        bank.center_initialized = bank.initialized = True
+        for slot, direction in layout.items():
+            bank._activate_slot(slot, bank.center + 3.0 * direction)
+            # Slot 4 must starve, so keep it below the split threshold.
+            bank.uncertainty[slot] = 0.02 if slot == 4 else 0.2 + 0.05 * slot
+        for epoch in range(1, epochs + 1):
+            modes = torch.arange(samples) % 4
+            noise = 0.4 * torch.randn(samples, dim, generator=rng)
+            latents = bank.center + 3.0 * axes[modes] + noise
+            case = {
+                "latents": latents.tolist(),
+                "accuracy": 0.9 + 0.02 * epoch,
+                "allow_split": epoch < 4,
+                "start": _full_snapshot(bank),
+            }
+            result = bank.adapt_structure(
+                latents,
+                epoch=epoch,
+                task_score=case["accuracy"],
+                allow_spawn=case["allow_split"],
+            )
+            case["end"] = _full_snapshot(bank)
+            case["pruned"] = result["pruned"]
+            case["merged"] = result["coalesced"]
+            case["split_pairs"] = [
+                [event["parent_slot"], event["child_slot"]]
+                for event in result["spawn_events"]
+            ]
+            cases.append(case)
+    totals = [
+        sum(case["pruned"] for case in cases),
+        sum(case["merged"] for case in cases),
+        sum(len(case["split_pairs"]) for case in cases[:-1]),
+        len(cases[-1]["split_pairs"]),
+    ]
+    print("structure cases: pruned, merged, split, split with few samples:", totals)
+    if not all(totals):
+        raise RuntimeError("The structure cases must use every rule.")
+    return cases
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)
@@ -195,6 +270,7 @@ def main() -> None:
         "thresholds": threshold_cases(),
         "start": start_case(),
         "update": update_case(),
+        "structure": structure_cases(),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
