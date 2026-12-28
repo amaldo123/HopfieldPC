@@ -39,6 +39,8 @@ def test_defaults_match_experiment_4():
     [
         {"write_source": "hidden"},
         {"adapt_structure": 1},
+        {"seed": -1},
+        {"seed": 0.5},
         {"max_memories": 0},
         {"max_memories": 5},
         {"initial_memories": 1},

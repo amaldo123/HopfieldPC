@@ -7,10 +7,9 @@ from __future__ import annotations
 
 import math
 
-import jax.numpy as jnp
 import numpy as np
 
-from .dynamic import HopfieldDynamicConfig, HopfieldDynamicState
+from .dynamic import HopfieldDynamicConfig, HopfieldDynamicState, _place_like
 
 LLOYD_ITERATIONS = 25
 
@@ -90,13 +89,15 @@ def start_hopfield_dynamic(
     central = np.linalg.norm(offsets, axis=1) <= config.eps_norm
     offsets[central, 0] += math.sqrt(variance) * 1e-2
 
-    slots = jnp.arange(config.max_memories)
-    return state._replace(
-        memory=state.memory.at[:count].set(jnp.asarray(center + offsets, jnp.float32)),
-        active_mask=slots < count,
-        uncertainty=jnp.full_like(state.uncertainty, variance),
-        center=jnp.asarray(center, jnp.float32),
-        variance_scale=jnp.asarray(variance, jnp.float32),
-        ready=jnp.ones((), jnp.bool_),
-        version=state.version + 1,
+    memory = np.array(state.memory)
+    memory[:count] = center + offsets
+    started = state._replace(
+        memory=memory,
+        active_mask=np.arange(config.max_memories) < count,
+        uncertainty=np.full(config.max_memories, variance),
+        center=center,
+        variance_scale=variance,
+        ready=True,
+        version=int(state.version) + 1,
     )
+    return _place_like(started, state)

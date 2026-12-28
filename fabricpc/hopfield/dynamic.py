@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import jax
 import jax.numpy as jnp
+import numpy as np
 
 from .adaptation import _validate_kalman_scalar
 
@@ -35,12 +36,14 @@ class HopfieldDynamicConfig:
     selects its forward output (``"forward"``) or its latent after inference
     (``"settled"``), for the batch writes and the epoch-end statistics.
     ``adapt_structure=False`` keeps the initial slots and still applies the
-    batch updates, which is Experiment 4's fixed-capacity control.
+    batch updates, which is Experiment 4's fixed-capacity control. ``seed``
+    drives the k-means++ draw at the end of the warm-up.
     """
 
     node_name: str
     write_source: str = "forward"
     adapt_structure: bool = True
+    seed: int = 0
     max_memories: int = 80
     initial_memories: int = 10
     min_active_memories: int = 2
@@ -62,6 +65,12 @@ class HopfieldDynamicConfig:
             raise ValueError(f"write_source must be one of {WRITE_SOURCES}.")
         if not isinstance(self.adapt_structure, bool):
             raise ValueError("adapt_structure must be a boolean.")
+        if (
+            isinstance(self.seed, bool)
+            or not isinstance(self.seed, numbers.Integral)
+            or self.seed < 0
+        ):
+            raise ValueError("seed must be a nonnegative integer.")
         for name in (
             "max_memories",
             "initial_memories",
@@ -124,6 +133,18 @@ class HopfieldDynamicState(NamedTuple):
             "hopfield_active_mask": self.active_mask,
             "hopfield_center": self.center,
         }
+
+
+def _place_like(
+    fields: HopfieldDynamicState, state: HopfieldDynamicState
+) -> HopfieldDynamicState:
+    """Move host fields to the devices and dtypes of an existing state."""
+    return HopfieldDynamicState(
+        *(
+            jax.device_put(np.asarray(new, old.dtype), old.sharding)
+            for new, old in zip(fields, state, strict=True)
+        )
+    )
 
 
 def initialize_hopfield_dynamic(

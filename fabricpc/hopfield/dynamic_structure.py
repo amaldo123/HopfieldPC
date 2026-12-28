@@ -9,10 +9,9 @@ from __future__ import annotations
 import math
 from typing import NamedTuple
 
-import jax
 import numpy as np
 
-from .dynamic import HopfieldDynamicConfig, HopfieldDynamicState
+from .dynamic import HopfieldDynamicConfig, HopfieldDynamicState, _place_like
 from .dynamic_thresholds import (
     dynamic_noises,
     smoothing_factor,
@@ -357,9 +356,4 @@ def adapt_hopfield_dynamic(
         ]
     if not all(np.isfinite(field).all() for field in fields):
         return state
-    return HopfieldDynamicState(
-        *(
-            jax.device_put(new, old.sharding)
-            for new, old in zip(fields, state, strict=True)
-        )
-    )
+    return _place_like(HopfieldDynamicState(*fields), state)

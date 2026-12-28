@@ -75,7 +75,9 @@ def update_dynamic(
     mass = jnp.sum(responsibilities, axis=0)
     support = jnp.sum(jnp.square(responsibilities), axis=0) / (mass + eps)
     support = jnp.clip(support, 0.0, 1.0)
-    means = (responsibilities.T @ latents) / (mass + eps)[:, None]
+    # Reducing the batch axis also combines latents across data shards.
+    totals = jnp.sum(responsibilities[:, :, None] * latents[:, None, :], axis=0)
+    means = totals / (mass + eps)[:, None]
     means = jnp.where((mass > eps)[:, None], means, memory)
 
     noise = observation_noise / (support + eps) ** config.gamma_john
