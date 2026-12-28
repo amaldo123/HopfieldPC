@@ -25,6 +25,7 @@ from .dynamic import (
     HopfieldDynamicState,
     initialize_hopfield_dynamic,
 )
+from .dynamic_read import read_hopfield_dynamic
 from .dynamic_start import start_hopfield_dynamic
 from .dynamic_structure import adapt_hopfield_dynamic
 from .dynamic_update import update_hopfield_dynamic
@@ -65,6 +66,7 @@ __all__ = [
     "multi_step_retrieve",
     "prepare_hopfield_bank",
     "prune_hopfield_bank",
+    "read_hopfield_dynamic",
     "spawn_hopfield_bank",
     "start_hopfield_dynamic",
     "update_hopfield_dynamic",

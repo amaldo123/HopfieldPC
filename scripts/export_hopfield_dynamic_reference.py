@@ -174,6 +174,39 @@ def update_case() -> dict:
     return case
 
 
+def read_cases() -> list[dict]:
+    """Read a bank with free slots, with one pass and with three."""
+    import torch
+    from hopfieldpc import GlobalDynamicConfig, GlobalDynamicHopfieldBank
+
+    cases = []
+    for passes in (1, 3):
+        rng = torch.Generator().manual_seed(31)
+        bank = GlobalDynamicHopfieldBank(
+            GlobalDynamicConfig.auto(
+                dim=5, max_memories=6, initial_memories=2, num_updates=passes
+            )
+        )
+        bank.center.copy_(torch.randn(5, generator=rng))
+        bank.center_initialized = bank.initialized = True
+        for slot in (0, 2, 5):
+            bank._activate_slot(slot, bank.center + 2 * torch.randn(5, generator=rng))
+        query = bank.center + torch.randn(9, 5, generator=rng)
+        retrieved, weights = bank.retrieve(query)
+        cases.append(
+            {
+                "num_updates": passes,
+                "query": query.tolist(),
+                "memory": bank.values.tolist(),
+                "center": bank.center.tolist(),
+                "active_mask": bank.mask.tolist(),
+                "retrieved": retrieved.tolist(),
+                "weights": weights.tolist(),
+            }
+        )
+    return cases
+
+
 def _full_snapshot(bank) -> dict:
     return {
         **_snapshot(bank),
@@ -271,6 +304,7 @@ def main() -> None:
         "start": start_case(),
         "update": update_case(),
         "structure": structure_cases(),
+        "read": read_cases(),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
